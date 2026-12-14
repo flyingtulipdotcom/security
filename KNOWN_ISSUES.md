@@ -11,11 +11,12 @@ known; how it affects a given submission is determined by the rules on the bount
 platform.
 
 > **Status legend**
+> - **Accepted** — the team has accepted the risk associated with a design choice.
 > - **Acknowledged** — confirmed; residual risk accepted.
 > - **Mitigated** — partially addressed in code and/or by operational controls; residual risk accepted.
 > - **By design** — intended behavior given current architecture / deployment model.
 
-**Last updated:** 2026-10-05
+**Last updated:** 2026-12-14
 
 ---
 
@@ -38,6 +39,8 @@ platform.
   - [LEV-01 — Cancel and fill session calls share the order hash by design](#lev-01--cancel-and-fill-session-calls-share-the-order-hash-by-design)
 - [CircuitBreaker (ftDNMM)](#circuitbreaker-ftdnmm)
   - [CB-01 — Circuit-breaker capacity can lag same-block TVL changes](#cb-01--circuit-breaker-capacity-can-lag-same-block-tvl-changes)
+- [ftUSD Lending Integration (ftDNMM)](#ftusd-lending-integration-ftdnmm)
+  - [LEND-01 — USDC-only oracle can underprice ftUSD debt during a USDC depeg](#lend-01--usdc-only-oracle-can-underprice-ftusd-debt-during-a-usdc-depeg)
 - [pFTMarketplace](#pftmarketplace)
   - [MKT-01 — `acceptBuyOffer`: Put snapshot not bound to the signed offer](#mkt-01--acceptbuyoffer-put-snapshot-not-bound-to-the-signed-offer)
   - [MKT-02 — Stale direct listings after PUT state changes](#mkt-02--stale-direct-listings-after-put-state-changes)
@@ -228,6 +231,25 @@ recompute and clamp the buffer from the current reference value *before* the
 zero-elapsed-time early return, and integrations that always pass the current pre-outflow
 reference value (including any earlier same-transaction decrease), do not exhibit the
 stale-capacity behavior.
+
+---
+
+## ftUSD Lending Integration (ftDNMM)
+
+### LEND-01 — USDC-only oracle can underprice ftUSD debt during a USDC depeg
+
+**Status:** Accepted
+
+Using only the USDC mint and redemption route to price ftUSD was a deliberate
+design choice. When implementing `FtUsdMintRedeemOracleProxy`, the FT team
+anticipated that redemption values could diverge across routes during a USDC
+depeg. Because ftDNMM uses the same price for collateral and debt, the oracle
+can undervalue ftUSD debt when another liquid redemption route, such as USDT
+on Ethereum or USSD on Sonic, offers a higher value.
+
+The team accepted this risk as part of the design and relies on operational
+controls during a depeg. Operators can pause new ftUSD borrowing if redemption
+values materially exceed the oracle price.
 
 ---
 
